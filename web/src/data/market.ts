@@ -5,8 +5,10 @@ import type { Instrument } from "../core/instrument";
 import { crypto, all, isStreaming, instrument, resolve } from "../core/universe";
 import { decode, feedURL, subscribe } from "../core/coinbase";
 import { chart, spark } from "./relay";
+import { applyTick, decodeFrame, STREAM_URL, subscribeMessage } from "../core/yahooStream";
 
-/** Live crypto from Coinbase's public WebSocket plus delayed Yahoo quotes through the relay. */
+/** Live crypto from Coinbase's public WebSocket, live stocks, FX and indices from Yahoo's public price stream,
+ *  and Yahoo quotes through the relay as the fallback (and for anything the stream doesn't cover). */
 export class MarketStore extends Store {
   quotes = new Map<string, Quote>();
   details = new Map<string, { name?: string; exchange?: string; currency?: string }>();
@@ -22,10 +24,20 @@ export class MarketStore extends Store {
   held: (() => Iterable<string>)[] = [];
   private count = 0;
   private timers: number[] = [];
+  /** Yahoo's price stream: connected, and when each symbol last ticked. */
+  stocksLive = false;
+  private liveAt = new Map<string, number>();
+  private yws?: WebSocket;
+  private subscribed = new Set<string>();
+  private backoff = 1000;
+
+  /** True when this symbol's price came from the live stream in the last two minutes. */
+  isLive(symbol: string) { return Date.now() - (this.liveAt.get(symbol) ?? 0) < 120_000; }
 
   start() {
     if (this.timers.length) return;
     this.connect();
+    this.connectStocks();
     this.timers.push(window.setInterval(() => { this.messagesPerSecond = this.count; this.count = 0; this.emit(); }, 1000));
     void this.refresh(all.filter((i) => !isStreaming(i)));
     this.timers.push(window.setInterval(() => void this.refresh(all.filter((i) => !isStreaming(i))), 45_000));
@@ -69,6 +81,41 @@ export class MarketStore extends Store {
     ws.onerror = () => ws.close();
   }
 
+  /** Stocks, ETFs, indices and FX: everything Coinbase doesn't stream and that isn't an option. */
+  private streamable(): string[] {
+    const list = [...all.filter((i) => !isStreaming(i)), ...this.focused()].filter((i) => i.assetClass !== "OPTION");
+    return [...new Set(list.map((i) => i.symbol))];
+  }
+
+  private connectStocks() {
+    let ws: WebSocket;
+    try { ws = new WebSocket(STREAM_URL); } catch { return; }
+    this.yws = ws;
+    ws.onopen = () => {
+      this.backoff = 1000;
+      this.subscribed = new Set(this.streamable());
+      ws.send(subscribeMessage([...this.subscribed]));
+      this.stocksLive = true; this.emit();
+    };
+    ws.onmessage = (e) => {
+      if (typeof e.data !== "string" || e.data.length > 8192) return;
+      const t = decodeFrame(e.data);
+      if (!t || !this.subscribed.has(t.symbol)) return;
+      this.count++;
+      this.quotes.set(t.symbol, applyTick(this.quotes.get(t.symbol), t));
+      this.liveAt.set(t.symbol, Date.now());
+      const sp = this.sparks.get(t.symbol);
+      if (sp?.length) sp[sp.length - 1] = t.price;
+      this.emit();
+    };
+    ws.onclose = () => {
+      this.stocksLive = false; this.yws = undefined; this.emit();
+      window.setTimeout(() => this.connectStocks(), this.backoff);
+      this.backoff = Math.min(this.backoff * 2, 30_000);
+    };
+    ws.onerror = () => ws.close();
+  }
+
   /** Delayed quotes and intraday sparklines: batches of 20 symbols, three requests at a time. */
   async refresh(list: Instrument[]) {
     const symbols = [...new Set(list.map((i) => i.symbol))];
@@ -82,8 +129,9 @@ export class MarketStore extends Store {
             const v = got.get(s);
             if (!v) { this.unknown.add(s); continue; }
             const prev = this.quotes.get(s);
-            // Keep the richer fields (volume, 52-week range) a detail fetch already supplied.
-            this.quotes.set(s, { ...prev, ...v.quote, volume: prev?.volume, high52: prev?.high52, low52: prev?.low52 });
+            // Keep the richer fields (volume, 52-week range) a detail fetch already supplied, and never let a
+            // delayed snapshot overwrite a live price.
+            this.quotes.set(s, prev && this.isLive(s) ? { ...v.quote, ...prev } : { ...prev, ...v.quote, volume: prev?.volume, high52: prev?.high52, low52: prev?.low52 });
             if (v.closes.length) this.sparks.set(s, v.closes);
             this.unknown.delete(s);
           }
@@ -99,7 +147,8 @@ export class MarketStore extends Store {
     await Promise.all(list.slice(0, 6).map(async (i) => {
       try {
         const s = await chart(i.symbol, "1d", "5m");
-        this.quotes.set(i.symbol, s.quote);
+        const prev = this.quotes.get(i.symbol);
+        this.quotes.set(i.symbol, prev && this.isLive(i.symbol) ? { ...s.quote, last: prev.last, previousClose: prev.previousClose ?? s.quote.previousClose, time: prev.time } : s.quote);
         this.details.set(i.symbol, { name: s.name, exchange: s.exchange, currency: s.currency });
         if (s.candles.length) this.sparks.set(i.symbol, s.candles.map((c) => c.close));
         this.unknown.delete(i.symbol);
@@ -124,6 +173,10 @@ export class MarketStore extends Store {
   /** Fetch now for a security just loaded into a panel. */
   touch(i: Instrument) {
     if (!isStreaming(i) && i.assetClass !== "OPTION" && !this.details.has(i.symbol)) void this.detail([i]);
+    if (!isStreaming(i) && i.assetClass !== "OPTION" && !this.subscribed.has(i.symbol) && this.yws?.readyState === WebSocket.OPEN) {
+      this.subscribed.add(i.symbol);
+      this.yws.send(subscribeMessage([i.symbol]));
+    }
   }
 
   displayName(i: Instrument) {

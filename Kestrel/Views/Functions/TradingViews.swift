@@ -48,8 +48,8 @@ struct TicketView: View {
                 }
                 HStack {
                     Text(instrument.assetClass == .option ? "DERIBIT BOOK · USD PER CONTRACT · LONG ONLY"
-                         : instrument.isStreaming ? "LIVE TOP OF BOOK" : "DELAYED · FILLS AT LAST").font(.mono(9, .bold))
-                        .foregroundStyle(instrument.isStreaming || instrument.assetClass == .option ? Theme.go : Theme.warn)
+                         : instrument.isStreaming ? "LIVE TOP OF BOOK" : market.isLive(instrument.symbol) ? "LIVE · FILLS AT LAST" : "DELAYED · FILLS AT LAST").font(.mono(9, .bold))
+                        .foregroundStyle(instrument.isStreaming || instrument.assetClass == .option || market.isLive(instrument.symbol) ? Theme.go : Theme.warn)
                     Spacer()
                     if let b = quote?.bid, let a = quote?.ask {
                         Text("SPREAD \(Fmt.price(a - b, instrument.assetClass))").font(.mono(9)).foregroundStyle(Theme.dim)

@@ -69,7 +69,7 @@ export function Settings() {
         <span className="spacer" /><span className="mono"><span className="up">▲ +1.23%</span>{"  "}<span className="down">▼ −0.45%</span></span>
       </label>
       <Section title="DATA" />
-      <div style={row}><span className="dim">Crypto streams live from Coinbase. Stocks, ETFs, indices, FX and futures are delayed about 15 minutes and refresh every 45 seconds (every 15 seconds on screen). SEC, BLS, World Bank and Fama-French data load through Kestrel's relay, which identifies itself to the SEC for you: there's nothing to set up.</span></div>
+      <div style={row}><span className="dim">Crypto streams live from Coinbase. Stocks, ETFs, indices and FX stream live from Yahoo Finance's public price stream; futures follow their exchange's delay. If the stream drops, quotes fall back to snapshots every 45 seconds (every 15 seconds on screen). SEC, BLS, World Bank and Fama-French data load through Kestrel's relay, which identifies itself to the SEC for you: there's nothing to set up.</span></div>
       <Section title="SUBSCRIPTION" />
       <div style={row}>
         <span><b>Web preview</b><br /><span className="dim">Web checkout opens soon. Kestrel Pro is available now in the app for iPad and Mac.</span></span>

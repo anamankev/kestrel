@@ -10,8 +10,9 @@ public enum DataSources {
     public static func all(year: Int = Calendar(identifier: .gregorian).component(.year, from: .now)) -> [Source] {
         [
             .init(id: "coinbase-ws", name: "Coinbase live feed", powers: "Live crypto prices, DEPTH, TAS, GP (crypto)", probe: .feed),
+            .init(id: "yahoo-ws", name: "Yahoo live price stream", powers: "Live stocks, ETFs, indices and FX everywhere", probe: .feed),
             .init(id: "coinbase", name: "Coinbase market data", powers: "Crypto charts and history", probe: .get(URL(string: "https://api.exchange.coinbase.com/products/BTC-USD/ticker")!)),
-            .init(id: "yahoo", name: "Yahoo Finance (delayed)", powers: "Stocks, indices, FX, futures, rates: W, GP, HP, BETA, SEAS, MOST",
+            .init(id: "yahoo", name: "Yahoo Finance snapshots and history", powers: "Charts, history and fallback quotes: GP, HP, BETA, SEAS, MOST",
                   probe: .get(YahooChart.url(symbol: "SPY", range: "1d", interval: "1d"))),
             .init(id: "sec", name: "SEC EDGAR", powers: "FA, DCF, RV, EQS, EVTS, ERN, AI", probe: .needsSECContact(URL(string: "https://data.sec.gov/submissions/CIK0000320193.json")!)),
             .init(id: "treasury", name: "U.S. Treasury", powers: "GC, YAS", probe: .get(Treasury.url(year: year))),

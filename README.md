@@ -1,4 +1,4 @@
-# Kestrel: a command-line market terminal for iPad and Mac
+# Kestrel: the practice terminal for Quantitative Research and Trading
 
 [![CI](https://github.com/anamankev/kestrel/actions/workflows/ci.yml/badge.svg)](https://github.com/anamankev/kestrel/actions/workflows/ci.yml)
 

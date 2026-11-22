@@ -1456,7 +1456,7 @@ struct GuideConversationTests {
         #expect(short.text.contains("150%") && short.commands.first == "TSLA SELL")
         #expect(KestrelGuide.answer("how do I cancel an order").commands == ["BLOT"])
         #expect(KestrelGuide.answer("how do panels work?").text.contains("focused panel"))
-        #expect(KestrelGuide.answer("is the data live?").text.contains("15 minutes"))
+        #expect(KestrelGuide.answer("is the data live?").text.contains("stream live from Yahoo"))
         #expect(KestrelGuide.answer("what can kestrel do").text.contains("EQS"))
     }
 
@@ -1713,11 +1713,11 @@ struct GuideSafetyTests {
 @Suite struct DataSourcesTests {
     @Test func everySourceHasAnHTTPSProbeAndPowersSomething() {
         let all = DataSources.all(year: 2026)
-        #expect(all.count == 11 && Set(all.map(\.id)).count == 11)
+        #expect(all.count == 12 && Set(all.map(\.id)).count == 12)
         for s in all {
             #expect(!s.powers.isEmpty)
             switch s.probe {
-            case .feed: #expect(s.id == "coinbase-ws")
+            case .feed: #expect(s.id == "coinbase-ws" || s.id == "yahoo-ws")
             case .get(let u), .needsSECContact(let u): #expect(u.scheme == "https" && u.host != nil, "\(s.id)")
             }
         }
@@ -1725,3 +1725,29 @@ struct GuideSafetyTests {
     }
 }
 
+
+@Suite struct YahooStreamTests {
+    // The same real frame the web tests use (captured 2026-11-22).
+    static let btc = "CgdCVEMtVVNEFeFLbkcYsNWww8BoIgNVU0QqA0NDQzApOAFFhMvcP0iAoNea2AFV8pBvR103OGVHZWBOgUR9Ar1qR7ABgKDXmtgB2AEE4AGAoNea2AHoAYCg15rYAfIBA0JUQ4ECAAAAoBcvc0GJAgAAwiC74XFC9QJgToFE/QKEy9w/"
+
+    @Test func decodesARealQuoteLikeTheWeb() throws {
+        let t = try #require(YahooStream.decodeTick(Self.btc))
+        #expect(t.symbol == "BTC-USD" && abs(t.price - 61003.879) < 0.01 && t.time == Date(timeIntervalSince1970: 1795366983))
+        #expect(abs((t.change ?? 0) - 1034.449) < 0.01 && abs((t.changePercent ?? 0) - 1.725) < 0.001)
+        #expect(abs((t.dayHigh ?? 0) - 61328.95) < 0.1 && abs((t.dayLow ?? 0) - 58680.21) < 0.1 && abs((t.open ?? 0) - 60093.01) < 0.1)
+        let q = YahooStream.apply(t, to: Quote(last: 1, previousClose: 2, high52: 70000, time: .distantPast))
+        #expect(abs(q.last - 61003.879) < 0.01 && abs((q.previousClose ?? 0) - (61003.879 - 1034.449)) < 0.1 && q.high52 == 70000)
+        let frame = #"{"type":"pricing","message":"\#(Self.btc)"}"#
+        #expect(YahooStream.decodeFrame(frame)?.symbol == "BTC-USD")
+        #expect(YahooStream.subscribeMessage(["AAPL"]) == #"{"subscribe":["AAPL"]}"#)
+    }
+
+    @Test func rejectsMalformedInputWithoutTrapping() {
+        for bad in ["", "!!!", "CgdC", Data([0x0a, 0xff]).base64EncodedString(), String(Self.btc.prefix(20))] { #expect(YahooStream.decodeTick(bad) == nil) }
+        #expect(YahooStream.decodeFrame("not json") == nil)
+        #expect(YahooStream.decodeFrame(#"{"type":"other","message":"\#(Self.btc)"}"#) == nil)
+        // A deep varint and a huge length field must not crash.
+        #expect(YahooStream.decodeTick(Data(repeating: 0xff, count: 64).base64EncodedString()) == nil)
+        #expect(YahooStream.decodeTick(Data([0x0a, 0xff, 0xff, 0xff, 0xff, 0x0f]).base64EncodedString()) == nil)
+    }
+}

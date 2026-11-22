@@ -38,7 +38,7 @@ struct MonitorView: View {
                         }
                         if !delayed.isEmpty {
                             Section { rows(delayed, wide, start: live.count + 1) } header: {
-                                VStack(spacing: 0) { SectionBar(title: "DELAYED", trailing: refreshed); QuoteHeader(wide: wide) }
+                                VStack(spacing: 0) { SectionBar(title: delayed.contains { market.isLive($0.symbol) } ? "STOCKS · FX · INDICES" : "DELAYED", trailing: delayed.contains { market.isLive($0.symbol) } ? "LIVE · YAHOO STREAM" : refreshed); QuoteHeader(wide: wide) }
                             }
                         }
                     }
@@ -371,8 +371,8 @@ struct DescriptionView: View {
                     ChangeText(value: q?.change, cls: i.assetClass, like: q?.last, size: 15)
                     ChangeText(value: q?.changePercent, percent: true, size: 15)
                     Spacer()
-                    Text(i.isStreaming ? "STREAMING" : "DELAYED").font(.mono(9, .bold))
-                        .foregroundStyle(i.isStreaming ? Theme.go : Theme.warn)
+                    Text(i.isStreaming ? "STREAMING" : market.isLive(i.symbol) ? "LIVE" : "DELAYED").font(.mono(9, .bold))
+                        .foregroundStyle(i.isStreaming || market.isLive(i.symbol) ? Theme.go : Theme.warn)
                 }
                 Sparkline(values: market.sparks[i.symbol] ?? [], baseline: q?.previousClose)
                     .frame(height: 80.pt)

@@ -16,7 +16,7 @@ class HealthService extends Store {
     if (this.checking) return;
     this.checking = true; this.emit();
     await Promise.all(SOURCES.map(async (s) => {
-      if (s.probe.kind === "feed") { this.record(s.id, market.live, 0, market.live ? undefined : "Not connected; reconnecting every 3 s"); return; }
+      if (s.probe.kind === "feed") { const up = s.id === "yahoo-ws" ? market.stocksLive : market.live; this.record(s.id, up, 0, up ? undefined : "Not connected; reconnecting"); return; }
       const t = performance.now();
       try {
         const r = s.probe.kind === "relay" ? await relay(s.probe.path) : await fetch(s.probe.url, { signal: AbortSignal.timeout(10_000) });

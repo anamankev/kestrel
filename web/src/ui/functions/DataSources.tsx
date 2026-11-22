@@ -24,7 +24,7 @@ export function DataSources() {
         <span className="spacer" />
         <button className="key fn" disabled={health.checking} onClick={() => void health.checkAll((p) => relayFetch(p))}>CHECK ALL</button>
       </div>
-      <Section title="DATA SOURCES" right="FREE PUBLIC SOURCES · PRICES DELAYED EXCEPT LIVE CRYPTO" />
+      <Section title="DATA SOURCES" right="FREE PUBLIC SOURCES · LIVE CRYPTO, STOCKS, FX AND INDICES" />
       <table className="t">
         <thead><tr><th style={{ textAlign: "left" }}>SOURCE</th><th style={{ textAlign: "left" }}>POWERS</th><th>STATUS</th><th>RESPONSE</th><th>CHECKED</th></tr></thead>
         <tbody>{SOURCES.map((s) => {

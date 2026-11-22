@@ -71,6 +71,14 @@ struct SecurityDetail: Equatable {
     @ObservationIgnored var onQuote: ((String, Quote) -> Void)?
     /// Securities visible in panels: refreshed every few seconds instead of every cycle.
     @ObservationIgnored var focusSymbols: Set<String> = []
+    /// Yahoo's public price stream (live stocks, ETFs, indices and FX): connected, and when each symbol last ticked.
+    private(set) var stocksLive = false
+    @ObservationIgnored private var liveAt: [String: Date] = [:]
+    @ObservationIgnored private var subscribed: Set<String> = []
+    @ObservationIgnored private var stockSocket: URLSessionWebSocketTask?
+
+    /// True when this symbol's price came from the live stream in the last two minutes.
+    func isLive(_ symbol: String) -> Bool { liveAt[symbol].map { Date().timeIntervalSince($0) < 120 } ?? false }
     /// Watchlist/alert symbols outside the built-in universe, polled on the slow cycle.
     @ObservationIgnored var extraSymbols: () -> Set<String> = { [] }
     /// Option contracts held or worked in the paper account: marked from Deribit every 15 s.
@@ -104,6 +112,7 @@ struct SecurityDetail: Equatable {
                 try? await Task.sleep(for: .milliseconds(100))
             }
         })
+        tasks.append(Task { [weak self] in await self?.runStockStream() })
         tasks.append(Task { [weak self] in
             await self?.loadCryptoSparks()
             while !Task.isCancelled {
@@ -155,6 +164,47 @@ struct SecurityDetail: Equatable {
         }
     }
 
+    // MARK: Live stocks and FX
+
+    private var streamableSymbols: [String] {
+        let known = Universe.all.filter { !$0.isStreaming && $0.assetClass != .option }.map(\.symbol)
+        let extra = (extraSymbols().union(focusSymbols)).compactMap { Universe.instrument(symbol: $0) ?? Universe.resolve($0) }
+            .filter { !$0.isStreaming && $0.assetClass != .option }.map(\.symbol)
+        return Array(Set(known + extra))
+    }
+
+    /// Keeps Yahoo's price stream open, reconnecting with backoff (1 s doubling to 30 s).
+    private func runStockStream() async {
+        var backoff: Double = 1
+        while !Task.isCancelled {
+            let socket = http.webSocketTask(with: YahooStream.url)
+            socket.maximumMessageSize = 64 * 1024
+            stockSocket = socket
+            socket.resume()
+            subscribed = Set(streamableSymbols)
+            do {
+                try await socket.send(.string(YahooStream.subscribeMessage(Array(subscribed))))
+                stocksLive = true
+                backoff = 1
+                while !Task.isCancelled {
+                    guard case .string(let text) = try await socket.receive(), let t = YahooStream.decodeFrame(text), subscribed.contains(t.symbol) else { continue }
+                    let q = YahooStream.apply(t, to: quotes[t.symbol])
+                    quotes[t.symbol] = q
+                    liveAt[t.symbol] = .now
+                    if var sp = sparks[t.symbol], !sp.isEmpty { sp[sp.count - 1] = q.last; sparks[t.symbol] = sp }
+                    onQuote?(t.symbol, q)
+                }
+            } catch {
+                marketLog.notice("stock stream closed: \(error.localizedDescription, privacy: .public)")
+            }
+            socket.cancel(with: .goingAway, reason: nil)
+            stockSocket = nil
+            stocksLive = false
+            try? await Task.sleep(for: .seconds(backoff))
+            backoff = min(backoff * 2, 30)
+        }
+    }
+
     // MARK: Polling
 
     func refreshUniverse() async {
@@ -166,7 +216,12 @@ struct SecurityDetail: Equatable {
 
     /// Fetch now for a security just loaded into a panel.
     func touch(_ instrument: Instrument) {
-        guard !instrument.isStreaming, instrument.assetClass != .option, quotes[instrument.symbol] == nil else { return }
+        guard !instrument.isStreaming, instrument.assetClass != .option else { return }
+        if !subscribed.contains(instrument.symbol), let socket = stockSocket, stocksLive {
+            subscribed.insert(instrument.symbol)
+            socket.send(.string(YahooStream.subscribeMessage([instrument.symbol]))) { _ in }
+        }
+        guard quotes[instrument.symbol] == nil else { return }
         Task { await refresh([instrument]) }
     }
 
@@ -194,10 +249,13 @@ struct SecurityDetail: Equatable {
             for await (symbol, series, code) in group {
                 if code == 404 || code == 400 { unknown.insert(symbol) }
                 if let series {
-                    quotes[symbol] = series.quote
+                    // A snapshot never overwrites a live price.
+                    var q = series.quote
+                    if isLive(symbol), let live = quotes[symbol] { q.last = live.last; q.previousClose = live.previousClose ?? q.previousClose; q.time = live.time }
+                    quotes[symbol] = q
                     sparks[symbol] = series.candles.map(\.close)
                     details[symbol] = SecurityDetail(name: series.name, exchange: series.exchange, currency: series.currency)
-                    onQuote?(symbol, series.quote)
+                    onQuote?(symbol, q)
                 }
                 _ = next()
             }

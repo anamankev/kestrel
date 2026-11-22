@@ -31,8 +31,8 @@ export function AuthView() {
     <div className="auth">
       <section className="auth-brand">
         <div className="wordmark" style={{ fontSize: 20 }}><KestrelMark size={28} /> KESTREL</div>
-        <h1>Command-line market terminal</h1>
-        <p className="dim">Live crypto depth and tape, delayed equities, FX, rates and futures on every exchange, filings, macro, research tools, and a paper book to trade it all.</p>
+        <h1>The practice terminal for Quantitative Research and Trading</h1>
+        <p className="dim">Live crypto depth and tape, live stocks, FX and indices, rates and futures on every exchange, filings, macro, research tools, and a paper book to trade it all.</p>
         <div className="auth-tiles">
           {TILES.map((t) => { const i = resolve(t)!; const q = market.quotes.get(i.symbol); return (
             <div className="tile" key={t}><div className="k">{t}</div><div className="v mono">{price(q?.last, i.assetClass)}</div><div className="s"><Change value={changePercent(q)} percent /></div></div>

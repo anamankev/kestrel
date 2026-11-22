@@ -50,7 +50,7 @@ export function Monitor({ panel }: { panel: number }) {
       </div>
       {!list.length ? <Empty title={`${l.name} is empty`} detail="Type a ticker in the ADD box (AAPL, BTC, SPX, EURUSD)." /> : <>
         {live.length > 0 && <><Section title="STREAMING" right="COINBASE" /><table className="t"><thead>{head}</thead><tbody>{rows(live, 0)}</tbody></table></>}
-        {delayed.length > 0 && <><Section title="DELAYED" right="~15 MIN · YAHOO" /><table className="t"><thead>{head}</thead><tbody>{rows(delayed, live.length)}</tbody></table></>}
+        {delayed.length > 0 && <><Section title={delayed.some((i) => market.isLive(i.symbol)) ? "STOCKS · FX · INDICES" : "DELAYED"} right={delayed.some((i) => market.isLive(i.symbol)) ? "LIVE · YAHOO STREAM" : "~15 MIN · YAHOO"} /><table className="t"><thead>{head}</thead><tbody>{rows(delayed, live.length)}</tbody></table></>}
       </>}
     </div>
   );

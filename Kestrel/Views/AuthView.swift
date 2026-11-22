@@ -69,9 +69,9 @@ struct AuthView: View {
         VStack(alignment: .leading, spacing: 28) {
             header
             VStack(alignment: .leading, spacing: 10) {
-                Text("Command-line market terminal")
+                Text("The practice terminal for Quantitative Research and Trading")
                     .font(.ui(34, .semibold)).foregroundStyle(Theme.text)
-                Text("Live crypto depth and tape, delayed equities, FX, rates, options with greeks, filings, macro, and a paper book to trade it all.")
+                Text("Live crypto depth and tape, live stocks, FX and indices, rates, options with greeks, filings, macro, and a paper book to trade it all.")
                     .font(.ui(15)).foregroundStyle(Theme.dim).frame(maxWidth: 560.pt, alignment: .leading)
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 1)], spacing: 1) {

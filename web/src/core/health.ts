@@ -5,8 +5,9 @@ export interface Source { id: string; name: string; powers: string; probe: Probe
 const year = () => new Date().getUTCFullYear();
 export const SOURCES: Source[] = [
   { id: "coinbase-ws", name: "Coinbase live feed", powers: "Live crypto prices, DEPTH, TAS, GP (crypto)", probe: { kind: "feed" } },
+  { id: "yahoo-ws", name: "Yahoo live price stream", powers: "Live stocks, ETFs, indices and FX everywhere", probe: { kind: "feed" } },
   { id: "coinbase", name: "Coinbase market data", powers: "Crypto charts and history", probe: { kind: "direct", url: "https://api.exchange.coinbase.com/products/BTC-USD/ticker" } },
-  { id: "yahoo", name: "Yahoo Finance (delayed)", powers: "Stocks, indices, FX, futures, rates: W, GP, HP, BETA, SEAS, MOST", probe: { kind: "relay", path: "/yahoo/spark?symbols=SPY&range=1d&interval=5m" } },
+  { id: "yahoo", name: "Yahoo Finance snapshots and history", powers: "Charts, history and fallback quotes: GP, HP, BETA, SEAS, MOST", probe: { kind: "relay", path: "/yahoo/spark?symbols=SPY&range=1d&interval=5m" } },
   { id: "sec", name: "SEC EDGAR", powers: "FA, DCF, RV, EQS, EVTS, ERN, AI", probe: { kind: "relay", path: "/sec/tickers" } },
   { id: "treasury", name: "U.S. Treasury", powers: "GC, YAS", probe: { kind: "relay", path: `/tsy/${year()}` } },
   { id: "bls", name: "Bureau of Labor Statistics", powers: "ECO inflation and jobs", probe: { kind: "relay", path: "/bls" } },

@@ -14,7 +14,7 @@ export function Description({ panel, i }: { panel: number; i: Instrument }) {
   useStore(market);
   const q = market.quotes.get(i.symbol);
   const d = market.details.get(i.symbol);
-  const live = isStreaming(i);
+  const live = isStreaming(i) || market.isLive(i.symbol);
   const links = LINKS.filter(([c]) => live ? !["FA", "EVTS", "DVD"].includes(c) : !["DEPTH", "TAS"].includes(c));
   useEffect(() => { workspace.setHotspots(panel, links.map(([c]) => ({ cmd: { fn: c, instrument: i } }))); });
   const range = q?.high52 != null && q?.low52 != null && q.high52 > q.low52 ? (q.last - q.low52) / (q.high52 - q.low52) : undefined;
@@ -28,7 +28,7 @@ export function Description({ panel, i }: { panel: number; i: Instrument }) {
         <span className="price-big">{price(q?.last, i.assetClass)}</span>
         <Change value={change(q)} like={q?.last} cls={i.assetClass} /> <Change value={changePercent(q)} percent />
         <span className="spacer" />
-        <span className={`badge mono ${live ? "" : "warn"}`} style={{ color: live ? "var(--go)" : undefined }}>{live ? "STREAMING" : "DELAYED"}</span>
+        <span className={`badge mono ${live ? "" : "warn"}`} style={{ color: live ? "var(--go)" : undefined }}>{isStreaming(i) ? "STREAMING" : live ? "LIVE" : "DELAYED"}</span>
       </div>
       <Sparkline values={market.sparks.get(i.symbol)} w={600} h={90} />
       <div className="tiles">

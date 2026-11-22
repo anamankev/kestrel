@@ -37,7 +37,7 @@ describe("guide (ported from KestrelGuide tests)", () => {
     const s = answer("can I short tesla?");
     expect(s.text).toContain("150%"); expect(s.commands[0]).toBe("TSLA SELL");
     expect(answer("how do I cancel an order").commands).toEqual(["BLOT"]);
-    expect(answer("is the data live?").text).toContain("15 minutes");
+    expect(answer("is the data live?").text).toContain("stream live from Yahoo");
   });
   it("remembers the conversation", () => {
     const c: Context = {};

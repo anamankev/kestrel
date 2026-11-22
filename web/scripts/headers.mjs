@@ -15,6 +15,7 @@ if (relayOrigin.startsWith("http://") && !/localhost|127\.0\.0\.1/.test(relayOri
 const connect = [
   "'self'", relayOrigin,
   "https://api.exchange.coinbase.com", "wss://advanced-trade-ws.coinbase.com", // live crypto
+  "wss://streamer.finance.yahoo.com", // live stocks, FX and indices (Yahoo's public price stream)
   "https://api.worldbank.org", "https://markets.newyorkfed.org", "https://www.deribit.com", // direct public APIs
 ];
 const csp = [

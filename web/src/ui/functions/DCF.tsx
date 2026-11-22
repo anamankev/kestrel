@@ -67,7 +67,7 @@ function Model({ i, f }: { i: Instrument; f: NonNullable<Awaited<ReturnType<type
       {typeof r === "string" ? <Empty title="Check the inputs" detail={r} /> : <>
         <div className="tiles">
           <Tile k="INTRINSIC VALUE / SHARE" v={price(r.perShare)} s={shares ? `${compact(shares)} SHARES (SEC)` : "SHARE COUNT UNAVAILABLE"} />
-          <Tile k="PRICE" v={price(px)} s="DELAYED" />
+          <Tile k="PRICE" v={price(px)} s={market.isLive(i.symbol) ? "LIVE" : "DELAYED"} />
           <Tile k="UPSIDE" v={r.perShare && px ? signed(r.perShare / px - 1) : "—"} s={r.perShare && px ? (r.perShare > px ? "MODEL ABOVE PRICE" : "MODEL BELOW PRICE") : ""} className={r.perShare && px ? (r.perShare > px ? "up" : "down") : ""} />
           <Tile k="TERMINAL SHARE OF VALUE" v={pct(r.terminalShare, 0)} s={r.terminalShare > 0.75 ? "MOST VALUE IS BEYOND YEAR 10" : "OF ENTERPRISE VALUE"} className={r.terminalShare > 0.75 ? "warn" : ""} />
         </div>

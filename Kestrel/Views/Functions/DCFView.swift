@@ -114,7 +114,7 @@ private struct DCFModel: View {
         let upside = r.perShare.flatMap { v in price.map { v / $0 - 1 } }
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 1), count: 4), spacing: 1) {
             StatTile(key: "INTRINSIC VALUE / SHARE", value: px(r.perShare), sub: f.sharesOutstanding.map { "\(Fmt.compact($0)) SHARES (SEC)" } ?? "SHARE COUNT UNAVAILABLE")
-            StatTile(key: "PRICE", value: px(price), sub: "DELAYED")
+            StatTile(key: "PRICE", value: px(price), sub: market.isLive(instrument.symbol) ? "LIVE" : "DELAYED")
             StatTile(key: "UPSIDE", value: upside.map { String(format: "%+.0f%%", $0 * 100) } ?? "—",
                      sub: upside.map { $0 > 0 ? "MODEL ABOVE PRICE" : "MODEL BELOW PRICE" } ?? "", color: theme.tint(upside))
             StatTile(key: "TERMINAL SHARE OF VALUE", value: pct(r.terminalShare, 0), sub: r.terminalShare > 0.75 ? "MOST VALUE IS BEYOND YEAR 10" : "OF ENTERPRISE VALUE",

@@ -27,7 +27,7 @@ struct DataSourcesView: View {
                         .buttonStyle(.terminal).disabled(checking)
                 }
                 .padding(.horizontal, 8)
-                SectionBar(title: "DATA SOURCES", trailing: "FREE PUBLIC SOURCES · PRICES DELAYED EXCEPT LIVE CRYPTO")
+                SectionBar(title: "DATA SOURCES", trailing: "FREE PUBLIC SOURCES · LIVE CRYPTO, STOCKS, FX AND INDICES")
                 VStack(spacing: 0) {
                     HStack(spacing: 0) {
                         HeaderCell(text: "SOURCE", width: 240.pt, align: .leading)
@@ -71,6 +71,8 @@ struct DataSourcesView: View {
         await withTaskGroup(of: (String, Check).self) { g in
             for s in sources {
                 switch s.probe {
+                case .feed where s.id == "yahoo-ws":
+                    results[s.id] = Check(status: market.stocksLive ? .ok : .down, ms: 0, at: .now, note: market.stocksLive ? "connected" : "reconnecting")
                 case .feed:
                     let live = market.link == .live
                     results[s.id] = Check(status: live ? .ok : .down, ms: 0, at: .now, note: live ? "\(Int(market.messagesPerSecond)) msg/s" : market.link.rawValue.lowercased())
